@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Adeer's P&L">
+<meta name="theme-color" content="#080a08">
+<title>Adeer's P&L</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080a08;
+  --bg2: #0e110e;
+  --bg3: #131713;
+  --bg4: #1a1f1a;
+  --green: #39ff6e;
+  --green-dim: #1a7a35;
+  --green-glow: rgba(57,255,110,0.12);
+  --green-glow2: rgba(57,255,110,0.06);
+  --red: #ff4545;
+  --red-dim: #7a1a1a;
+  --text: #e8ede8;
+  --text2: #8a9e8a;
+  --text3: #4a5e4a;
+  --border: rgba(57,255,110,0.1);
+  --border2: rgba(255,255,255,0.05);
+  --mono: 'Space Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* grid bg pattern */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(rgba(57,255,110,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(57,255,110,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+/* ── HEADER ── */
+.header {
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.brand {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--green);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  opacity: 0.7;
+}
+
+.brand::before {
+  content: '> ';
+}
+
+.title {
+  font-family: var(--sans);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.title span {
+  color: var(--green);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--green);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+  margin-top: 4px;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+  50% { opacity: 0.4; box-shadow: 0 0 2px var(--green); }
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.week-nav button {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--green);
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.week-nav button:active { transform: scale(0.92); background: var(--bg4); }
+
+.week-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 0.08em;
+  flex: 1;
+  text-align: center;
+}
+
+.week-total {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* ── MAIN SCROLL ── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 0 20px;
+  scroll-behavior: smooth;
+}
+
+.main::-webkit-scrollbar { display: none; }
+
+/* ── HERO PNL ── */
+.hero {
+  padding: 24px 20px 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+}
+
+.hero-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.hero-pnl {
+  font-family: var(--mono);
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hero-pnl.pos { color: var(--green); text-shadow: 0 0 40px rgba(57,255,110,0.3); }
+.hero-pnl.neg { color: var(--red); text-shadow: 0 0 40px rgba(255,69,69,0.3); }
+.hero-pnl.zero { color: var(--text2); }
+
+.hero-sub {
+  display: flex;
+  gap: 20px;
+  margin-top: 10px;
+}
+
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.hero-stat-val {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text2);
+}
+
+/* ── MINI CHART ── */
+.chart-wrap {
+  margin: 0 20px;
+  height: 70px;
+  position: relative;
+}
+
+canvas#sparkline {
+  width: 100%;
+  height: 70px;
+}
+
+/* ── STOCKS SECTION ── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 10px;
+}
+
+.section-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.add-btn {
+  background: var(--green-glow);
+  border: 1px solid var(--border);
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+}
+
+.add-btn:active { transform: scale(0.95); background: rgba(57,255,110,0.18); }
+
+/* ── STOCK CARDS ── */
+.stocks-list {
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-card {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s;
+  animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.stock-card:active { transform: scale(0.98); }
+
+.stock-ticker-wrap {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  width: 52px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stock-ticker {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.05em;
+}
+
+.stock-info { flex: 1; min-width: 0; }
+
+.stock-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.stock-note {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-pnl-wrap { text-align: right; flex-shrink: 0; }
+
+.stock-pnl {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.stock-pnl.pos { color: var(--green); }
+.stock-pnl.neg { color: var(--red); }
+
+.stock-pct {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 2px;
+}
+
+.stock-delete {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+
+.stock-delete:active { color: var(--red); }
+
+.empty-state {
+  text-align: center;
+  padding: 30px 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+}
+
+/* ── NOTES SECTION ── */
+.notes-section { padding: 8px 20px 0; }
+
+.notes-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.notes-area {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  color: var(--text2);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  padding: 14px;
+  resize: none;
+  outline: none;
+  min-height: 80px;
+  transition: border-color 0.2s;
+}
+
+.notes-area:focus { border-color: var(--border); }
+.notes-area::placeholder { color: var(--text3); }
+
+/* ── YEAR OVERVIEW ── */
+.year-section { padding: 20px 20px 0; }
+
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.month-block {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.month-block:active { transform: scale(0.9); }
+
+.month-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text3);
+  text-align: center;
+  margin-top: 3px;
+  letter-spacing: 0;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: none;
+}
+
+.nav-item:active { background: var(--green-glow2); }
+
+.nav-icon {
+  font-size: 20px;
+  color: var(--text3);
+  transition: all 0.2s;
+}
+
+.nav-item.active .nav-icon { color: var(--green); filter: drop-shadow(0 0 6px var(--green)); }
+
+.nav-text {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+
+.nav-item.active .nav-text { color: var(--green); }
+
+/* ── PAGES ── */
+.page { display: none; flex: 1; overflow: hidden; }
+.page.active { display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  padding: 20px 20px calc(20px + var(--safe-bottom));
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal-overlay.open .modal {
+  transform: translateY(0);
+}
+
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--text3);
+  border-radius: 2px;
+  margin: 0 auto 20px;
+  opacity: 0.4;
+}
+
+.modal-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.field-group { margin-bottom: 14px; }
+
+.field-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.field-input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+
+.field-input:focus { border-color: var(--border); }
+.field-input::placeholder { color: var(--text3); }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.modal-submit {
+  width: 100%;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 16px;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+
+.modal-submit:active { transform: scale(0.97); opacity: 0.85; }
+
+/* ── WEEK ENTRY MODAL ── */
+.week-pnl-input {
+  font-size: 32px;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+/* ── ALL WEEKS PAGE ── */
+.weeks-page { flex: 1; overflow-y: auto; padding: 20px; }
+.weeks-page::-webkit-scrollbar { display: none; }
+
+.all-week-card {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.all-week-card:active { transform: scale(0.98); }
+
+.all-week-card.current { border-color: var(--border); }
+
+.week-card-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 0.05em;
+}
+
+.week-card-stocks {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 3px;
+}
+
+.week-card-pnl {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ── STATS PAGE ── */
+.stats-page { flex: 1; overflow-y: auto; padding: 20px; }
+.stats-page::-webkit-scrollbar { display: none; }
+
+.stat-row {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-row-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 0.05em;
+}
+
+.stat-row-val {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bar-chart { margin-top: 16px; }
+
+.bar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bar-week-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  width: 40px;
+  flex-shrink: 0;
+  letter-spacing: 0.05em;
+}
+
+.bar-track {
+  flex: 1;
+  height: 28px;
+  background: var(--bg3);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: absolute;
+  top: 0;
+}
+
+.bar-val {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  width: 68px;
+  text-align: right;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME PAGE -->
+  <div id="page-home" class="page active">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="brand">portfolio tracker</div>
+          <div class="title">Adeer's <span>P&L</span></div>
+        </div>
+        <div class="live-dot"></div>
+      </div>
+      <div class="week-nav">
+        <button onclick="prevWeek()">&#8592;</button>
+        <div>
+          <div class="week-label" id="week-label">WEEK 01 · JAN 2025</div>
+        </div>
+        <button onclick="nextWeek()">&#8594;</button>
+      </div>
+    </div>
+
+    <div class="main" id="home-main">
+      <div class="hero">
+        <div class="hero-label">// weekly p&l</div>
+        <div class="hero-pnl zero" id="hero-pnl">$0.00</div>
+        <div class="hero-sub">
+          <div class="hero-stat">
+            <div class="hero-stat-label">positions</div>
+            <div class="hero-stat-val" id="hero-positions">0</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-label">best trade</div>
+            <div class="hero-stat-val" id="hero-best">—</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-label">worst trade</div>
+            <div class="hero-stat-val" id="hero-worst">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="sparkline"></canvas>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">// positions</div>
+        <button class="add-btn" onclick="openStockModal()">+ add stock</button>
+      </div>
+
+      <div class="stocks-list" id="stocks-list"></div>
+
+      <div class="notes-section" style="margin-top:16px;">
+        <div class="notes-label">// week notes</div>
+        <textarea class="notes-area" id="week-notes" placeholder="market conditions, thesis, lessons learned..." rows="3" oninput="saveNotes()"></textarea>
+      </div>
+
+      <div style="height:20px;"></div>
+    </div>
+  </div>
+
+  <!-- ALL WEEKS PAGE -->
+  <div id="page-weeks" class="page">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="brand">history</div>
+          <div class="title">All <span>Weeks</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="weeks-page" id="weeks-list"></div>
+  </div>
+
+  <!-- STATS PAGE -->
+  <div id="page-stats" class="page">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="brand">analytics</div>
+          <div class="title">My <span>Stats</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-page" id="stats-content"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('home',this)">
+      <span class="nav-icon">📈</span>
+      <span class="nav-text">Week</span>
+    </button>
+    <button class="nav-item" onclick="showPage('weeks',this)">
+      <span class="nav-icon">📅</span>
+      <span class="nav-text">History</span>
+    </button>
+    <button class="nav-item" onclick="showPage('stats',this)">
+      <span class="nav-icon">📊</span>
+      <span class="nav-text">Stats</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ADD STOCK MODAL -->
+<div class="modal-overlay" id="stock-modal" onclick="closeOnBg(event,'stock-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">// add position</div>
+    <div class="field-group">
+      <div class="field-label">ticker</div>
+      <input class="field-input" id="f-ticker" placeholder="e.g. NVDA" style="text-transform:uppercase;font-size:20px;letter-spacing:0.1em;">
+    </div>
+    <div class="field-group">
+      <div class="field-label">stock name (optional)</div>
+      <input class="field-input" id="f-name" placeholder="e.g. NVIDIA Corp">
+    </div>
+    <div class="field-row field-group">
+      <div>
+        <div class="field-label">entry $</div>
+        <input class="field-input" id="f-entry" type="number" placeholder="0.00" step="0.01">
+      </div>
+      <div>
+        <div class="field-label">exit $</div>
+        <input class="field-input" id="f-exit" type="number" placeholder="0.00" step="0.01">
+      </div>
+    </div>
+    <div class="field-row field-group">
+      <div>
+        <div class="field-label">shares</div>
+        <input class="field-input" id="f-shares" type="number" placeholder="100" step="1">
+      </div>
+      <div>
+        <div class="field-label">direction</div>
+        <select class="field-input" id="f-dir">
+          <option value="long">Long</option>
+          <option value="short">Short</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="field-label">note (optional)</div>
+      <input class="field-input" id="f-note" placeholder="catalyst, thesis...">
+    </div>
+    <button class="modal-submit" onclick="addStock()">add position</button>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+let data = {};
+let currentWeekKey = '';
+
+function getWeekKey(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(d.setDate(diff));
+  return mon.toISOString().split('T')[0];
+}
+
+function getWeekLabel(key) {
+  const d = new Date(key + 'T12:00:00');
+  const end = new Date(d);
+  end.setDate(end.getDate() + 6);
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const weekNum = getWeekNumber(d);
+  return `W${String(weekNum).padStart(2,'0')} · ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function getWeekNumber(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+}
+
+function addWeeks(key, n) {
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + n * 7);
+  return getWeekKey(d);
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem('adeer_pnl_v2');
+    if (raw) data = JSON.parse(raw);
+  } catch(e) { data = {}; }
+}
+
+function saveData() {
+  try { localStorage.setItem('adeer_pnl_v2', JSON.stringify(data)); } catch(e) {}
+}
+
+function ensureWeek(key) {
+  if (!data[key]) data[key] = { stocks: [], notes: '' };
+}
+
+// ── NAVIGATION ──
+function prevWeek() {
+  currentWeekKey = addWeeks(currentWeekKey, -1);
+  renderHome();
+}
+
+function nextWeek() {
+  currentWeekKey = addWeeks(currentWeekKey, 1);
+  renderHome();
+}
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'home') renderHome();
+  if (name === 'weeks') renderWeeks();
+  if (name === 'stats') renderStats();
+}
+
+// ── HOME ──
+function renderHome() {
+  ensureWeek(currentWeekKey);
+  const week = data[currentWeekKey];
+  document.getElementById('week-label').textContent = getWeekLabel(currentWeekKey);
+
+  const total = week.stocks.reduce((s, t) => s + (t.pnl || 0), 0);
+  const heroEl = document.getElementById('hero-pnl');
+  heroEl.textContent = (total >= 0 ? '+' : '') + '$' + Math.abs(total).toFixed(2);
+  heroEl.className = 'hero-pnl ' + (total > 0 ? 'pos' : total < 0 ? 'neg' : 'zero');
+
+  document.getElementById('hero-positions').textContent = week.stocks.length;
+
+  const sorted = [...week.stocks].sort((a, b) => b.pnl - a.pnl);
+  document.getElementById('hero-best').textContent = sorted.length ? (sorted[0].pnl >= 0 ? '+' : '') + '$' + sorted[0].pnl.toFixed(0) : '—';
+  document.getElementById('hero-worst').textContent = sorted.length > 1 ? (sorted[sorted.length-1].pnl < 0 ? '' : '+') + '$' + sorted[sorted.length-1].pnl.toFixed(0) : sorted.length === 1 ? '—' : '—';
+
+  document.getElementById('week-notes').value = week.notes || '';
+
+  renderStocks(week.stocks);
+  drawSparkline(week.stocks);
+}
+
+function renderStocks(stocks) {
+  const el = document.getElementById('stocks-list');
+  if (!stocks.length) {
+    el.innerHTML = '<div class="empty-state">// no positions logged yet</div>';
+    return;
+  }
+  el.innerHTML = stocks.map((s, i) => {
+    const pos = s.pnl >= 0;
+    const pctStr = s.entry ? ((Math.abs(s.exit - s.entry) / s.entry) * 100).toFixed(2) + '%' : '';
+    return `<div class="stock-card">
+      <div class="stock-ticker-wrap"><div class="stock-ticker">${s.ticker}</div></div>
+      <div class="stock-info">
+        <div class="stock-name">${s.name || s.ticker}</div>
+        <div class="stock-note">${s.dir.toUpperCase()} · ${s.shares} shares${s.note ? ' · ' + s.note : ''}</div>
+      </div>
+      <div class="stock-pnl-wrap">
+        <div class="stock-pnl ${pos ? 'pos' : 'neg'}">${pos ? '+' : ''}$${Math.abs(s.pnl).toFixed(2)}</div>
+        <div class="stock-pct">${pos ? '+' : '-'}${pctStr}</div>
+      </div>
+      <button class="stock-delete" onclick="deleteStock(${i})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function drawSparkline(stocks) {
+  const canvas = document.getElementById('sparkline');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth;
+  const h = 70;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  if (!stocks.length) return;
+
+  let cum = 0;
+  const points = [0, ...stocks.map(s => { cum += s.pnl; return cum; })];
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min || 1;
+  const pad = 8;
+
+  const pts = points.map((v, i) => ({
+    x: (i / (points.length - 1)) * (w - pad * 2) + pad,
+    y: h - pad - ((v - min) / range) * (h - pad * 2)
+  }));
+
+  const final = points[points.length - 1];
+  const color = final >= 0 ? '#39ff6e' : '#ff4545';
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, h);
+  pts.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(pts[pts.length-1].x, h);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, final >= 0 ? 'rgba(57,255,110,0.15)' : 'rgba(255,69,69,0.15)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const cp1x = pts[i-1].x + (pts[i].x - pts[i-1].x) / 2;
+    ctx.bezierCurveTo(cp1x, pts[i-1].y, cp1x, pts[i].y, pts[i].x, pts[i].y);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(pts[pts.length-1].x, pts[pts.length-1].y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = '#080a08';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function saveNotes() {
+  ensureWeek(currentWeekKey);
+  data[currentWeekKey].notes = document.getElementById('week-notes').value;
+  saveData();
+}
+
+function deleteStock(idx) {
+  ensureWeek(currentWeekKey);
+  data[currentWeekKey].stocks.splice(idx, 1);
+  saveData();
+  renderHome();
+}
+
+// ── STOCK MODAL ──
+function openStockModal() {
+  ['f-ticker','f-name','f-entry','f-exit','f-shares','f-note'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-dir').value = 'long';
+  document.getElementById('stock-modal').classList.add('open');
+  setTimeout(() => document.getElementById('f-ticker').focus(), 400);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function closeOnBg(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+function addStock() {
+  const ticker = document.getElementById('f-ticker').value.trim().toUpperCase();
+  if (!ticker) { alert('Enter a ticker!'); return; }
+  const entry = parseFloat(document.getElementById('f-entry').value) || 0;
+  const exit = parseFloat(document.getElementById('f-exit').value) || 0;
+  const shares = parseFloat(document.getElementById('f-shares').value) || 0;
+  const dir = document.getElementById('f-dir').value;
+  const name = document.getElementById('f-name').value.trim();
+  const note = document.getElementById('f-note').value.trim();
+
+  const pnl = dir === 'long' ? (exit - entry) * shares : (entry - exit) * shares;
+
+  ensureWeek(currentWeekKey);
+  data[currentWeekKey].stocks.push({ ticker, name, entry, exit, shares, dir, note, pnl });
+  saveData();
+  closeModal('stock-modal');
+  renderHome();
+}
+
+// ── ALL WEEKS ──
+function renderWeeks() {
+  const el = document.getElementById('weeks-list');
+  const keys = Object.keys(data).sort((a, b) => b.localeCompare(a));
+  if (!keys.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:40px 0;">// no weeks logged yet</div>';
+    return;
+  }
+  el.innerHTML = keys.map(key => {
+    const week = data[key];
+    const total = week.stocks.reduce((s, t) => s + (t.pnl || 0), 0);
+    const pos = total >= 0;
+    const isCurrent = key === currentWeekKey;
+    const tickers = week.stocks.map(s => s.ticker).join(' · ') || 'no positions';
+    return `<div class="all-week-card ${isCurrent ? 'current' : ''}" onclick="jumpToWeek('${key}')">
+      <div>
+        <div class="week-card-label">${getWeekLabel(key)}${isCurrent ? ' ← current' : ''}</div>
+        <div class="week-card-stocks">${tickers}</div>
+      </div>
+      <div class="week-card-pnl ${pos ? 'pos' : 'neg'}">${pos ? '+' : ''}$${Math.abs(total).toFixed(0)}</div>
+    </div>`;
+  }).join('');
+}
+
+function jumpToWeek(key) {
+  currentWeekKey = key;
+  showPage('home', document.querySelector('.nav-item'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelector('.nav-item').classList.add('active');
+}
+
+// ── STATS ──
+function renderStats() {
+  const el = document.getElementById('stats-content');
+  const keys = Object.keys(data).sort();
+  const allStocks = keys.flatMap(k => data[k].stocks || []);
+  const weekTotals = keys.map(k => ({ key: k, total: (data[k].stocks||[]).reduce((s,t) => s + (t.pnl||0), 0) }));
+  const allTime = weekTotals.reduce((s, w) => s + w.total, 0);
+  const wins = weekTotals.filter(w => w.total > 0).length;
+  const losses = weekTotals.filter(w => w.total < 0).length;
+  const wr = weekTotals.length ? ((wins / weekTotals.length) * 100).toFixed(1) : 0;
+  const best = weekTotals.length ? Math.max(...weekTotals.map(w => w.total)) : 0;
+  const worst = weekTotals.length ? Math.min(...weekTotals.map(w => w.total)) : 0;
+  const avgWin = wins ? (weekTotals.filter(w => w.total > 0).reduce((s,w) => s+w.total,0)/wins) : 0;
+  const avgLoss = losses ? (weekTotals.filter(w => w.total < 0).reduce((s,w) => s+w.total,0)/losses) : 0;
+
+  const mostTraded = {};
+  allStocks.forEach(s => { mostTraded[s.ticker] = (mostTraded[s.ticker]||0)+1; });
+  const topTicker = Object.entries(mostTraded).sort((a,b) => b[1]-a[1])[0];
+
+  const recent6 = weekTotals.slice(-6);
+  const maxAbs = recent6.length ? Math.max(...recent6.map(w => Math.abs(w.total))) || 1 : 1;
+
+  const barChart = recent6.length ? `
+    <div class="section-title" style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.2em;margin:20px 0 10px;">// last ${recent6.length} weeks</div>
+    <div class="bar-chart">
+      ${recent6.map(w => {
+        const pos = w.total >= 0;
+        const pct = (Math.abs(w.total) / maxAbs * 100).toFixed(1);
+        const label = getWeekLabel(w.key).split('·')[0].trim();
+        return `<div class="bar-item">
+          <div class="bar-week-label">${label}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%;background:${pos ? 'var(--green)' : 'var(--red)'};opacity:0.7;"></div>
+          </div>
+          <div class="bar-val ${pos ? 'pos' : 'neg'}">${pos?'+':''}$${Math.abs(w.total).toFixed(0)}</div>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+  el.innerHTML = `
+    <div class="stat-row">
+      <div class="stat-row-label">all-time p&l</div>
+      <div class="stat-row-val ${allTime >= 0 ? 'pos' : 'neg'}">${allTime >= 0 ? '+' : ''}$${Math.abs(allTime).toFixed(2)}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">weeks tracked</div>
+      <div class="stat-row-val" style="color:var(--text2);">${keys.length}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">win rate</div>
+      <div class="stat-row-val" style="color:var(--text2);">${wr}%</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">best week</div>
+      <div class="stat-row-val pos">+$${best.toFixed(2)}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">worst week</div>
+      <div class="stat-row-val neg">$${worst.toFixed(2)}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">avg winning week</div>
+      <div class="stat-row-val pos">+$${avgWin.toFixed(2)}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-row-label">avg losing week</div>
+      <div class="stat-row-val neg">$${avgLoss.toFixed(2)}</div>
+    </div>
+    ${topTicker ? `<div class="stat-row"><div class="stat-row-label">most traded</div><div class="stat-row-val" style="color:var(--green);font-size:14px;">${topTicker[0]} (${topTicker[1]}x)</div></div>` : ''}
+    ${barChart}
+    <div style="height:20px;"></div>
+  `;
+}
+
+// ── INIT ──
+loadData();
+currentWeekKey = getWeekKey(new Date());
+renderHome();
+
+window.addEventListener('resize', () => {
+  const week = data[currentWeekKey];
+  if (week) drawSparkline(week.stocks || []);
+});
+</script>
+</body>
+</html>

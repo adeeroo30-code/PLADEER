@@ -1,0 +1,18 @@
+{
+  "name": "Adeer's P&L",
+  "short_name": "Adeer P&L",
+  "description": "Weekly stock trading journal",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#080a08",
+  "theme_color": "#080a08",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
